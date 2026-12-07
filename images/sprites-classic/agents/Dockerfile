@@ -9,6 +9,14 @@ FROM sprites-classic-languages-node AS npm
 USER sprite
 ENV PATH="/home/sprite/.local/bin:/.sprite/languages/node/nvm/current/bin:$PATH"
 
+# -- Amp
+
+FROM base AS amp
+
+# The installer puts amp in ~/.amp/bin, where it can update itself, and links
+# it from ~/.local/bin because that is already on PATH.
+RUN bash -o pipefail -c 'curl -fsSL https://ampcode.com/install.sh | bash'
+
 # -- Antigravity
 
 FROM base AS antigravity
@@ -93,7 +101,8 @@ FROM base AS overlaps
 
 USER root
 
-RUN --mount=type=bind,from=antigravity,source=/home/sprite,target=/tmp/agents/antigravity \
+RUN --mount=type=bind,from=amp,source=/home/sprite,target=/tmp/agents/amp \
+    --mount=type=bind,from=antigravity,source=/home/sprite,target=/tmp/agents/antigravity \
     --mount=type=bind,from=claude,source=/home/sprite,target=/tmp/agents/claude \
     --mount=type=bind,from=codex,source=/home/sprite,target=/tmp/agents/codex \
     --mount=type=bind,from=copilot,source=/home/sprite,target=/tmp/agents/copilot \
@@ -134,6 +143,8 @@ EOF
 
 FROM sprites-classic-languages AS agents
 
+COPY --from=amp --exclude=.bashrc --exclude=.profile --exclude=.zshrc \
+    /home/sprite/ /home/sprite/
 COPY --from=antigravity --exclude=.bashrc --exclude=.profile --exclude=.zshrc \
     /home/sprite/ /home/sprite/
 COPY --from=claude --exclude=.bashrc --exclude=.profile --exclude=.zshrc \
@@ -167,7 +178,8 @@ cp -R /tmp/home/. /home/sprite/
 
 for skills in .claude/skills .codex/skills .cursor/skills .gemini/skills \
               .copilot/skills .grok/skills .pi/agent/skills \
-              .gemini/antigravity-cli/skills .config/muse/skills
+              .gemini/antigravity-cli/skills .config/muse/skills \
+              .config/amp/skills
 do
     mkdir -p "/home/sprite/$skills"
     cp -R /tmp/home/.sprite-shared/skills/. "/home/sprite/$skills/"

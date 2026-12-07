@@ -5,6 +5,25 @@ FROM sprites-classic-agents AS agents
 USER sprite
 ENV PATH="/home/sprite/.local/bin:$PATH"
 
+# -- Amp
+
+FROM agents AS amp
+
+RUN << 'EOF'
+set -e
+
+amp --version < /dev/null
+
+# Amp can only update itself when its launcher points into ~/.amp/bin.
+target=$(readlink "$(which amp)")
+test "$target" = "$HOME/.amp/bin/amp" || {
+    echo "error: Amp launcher is outside ~/.amp/bin: $target" >&2
+    exit 1
+}
+
+echo "1" > /tmp/status
+EOF
+
 # -- Antigravity
 
 FROM agents AS antigravity
@@ -132,7 +151,8 @@ EOF
 
 FROM ubuntu-base
 
-RUN --mount=type=bind,from=antigravity,source=/tmp/status,target=/status/antigravity,ro \
+RUN --mount=type=bind,from=amp,source=/tmp/status,target=/status/amp,ro \
+    --mount=type=bind,from=antigravity,source=/tmp/status,target=/status/antigravity,ro \
     --mount=type=bind,from=claude,source=/tmp/status,target=/status/claude,ro \
     --mount=type=bind,from=codex,source=/tmp/status,target=/status/codex,ro \
     --mount=type=bind,from=copilot,source=/tmp/status,target=/status/copilot,ro \

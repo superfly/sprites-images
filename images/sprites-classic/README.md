@@ -17,6 +17,7 @@ Languages:
 
 Agents:
 
+- Amp
 - Antigravity
 - Claude Code
 - Codex
